@@ -1,7 +1,7 @@
 site_name: tensorplay-tensorrt
 site_description: NVIDIA TensorRT compiler backend for TensorPlay
 site_url: https://ohtensorplay.github.io/tensorplay-tensorrt/
-repo_url: https://github.com/lexing-2026/tensorplay-tensorrt
+repo_url: https://github.com/ohtensorplay/tensorplay-tensorrt
 repo_name: ohtensorplay/tensorplay-tensorrt
 edit_uri: edit/main/docs/
 
@@ -44,4 +44,4 @@ nav:
   - Installation: installation.md
   - How it lowers: lowering.md
   - Scope and options: scope.md
-  - Contributing: https://github.com/lexing-2026/tensorplay-tensorrt/blob/main/CONTRIBUTING.md
+  - Contributing: https://github.com/ohtensorplay/tensorplay-tensorrt/blob/main/CONTRIBUTING.md

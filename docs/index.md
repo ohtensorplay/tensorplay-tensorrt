@@ -36,4 +36,4 @@ package turns a captured region into a TensorRT engine and runs it there.
 - [Scope and options](scope.md)
 
 Source, issues and releases live at
-[lexing-2026/tensorplay-tensorrt](https://github.com/lexing-2026/tensorplay-tensorrt).
+[ohtensorplay/tensorplay-tensorrt](https://github.com/ohtensorplay/tensorplay-tensorrt).

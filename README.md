@@ -1,6 +1,6 @@
 # tensorplay-tensorrt
 
-NVIDIA TensorRT compiler backend for [TensorPlay](https://github.com/lexing-2026/tensorplay).
+NVIDIA TensorRT compiler backend for [TensorPlay](https://github.com/bluemoon-o2/tensorplay).
 
 Installing this package registers a backend under the
 `tensorplay_compiler_backends` entry-point group, so the name `tensorrt`

@@ -3,7 +3,7 @@ name: docs
 # Builds this backend's documentation and publishes it into the TensorPlay
 # documentation site, under /docs/backends/tensorrt/. The site repository holds the
 # generated pages, so this job needs write access to it: WEBSITE_DEPLOY_TOKEN
-# is a fine-grained token limited to lexing-2026/TensorPlay-website.
+# is a fine-grained token limited to bluemoon-o2/TensorPlay-website.
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
       - name: Check out the documentation site
         uses: actions/checkout@v7
         with:
-          repository: lexing-2026/TensorPlay-website
+          repository: bluemoon-o2/TensorPlay-website
           token: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
           path: website
 
