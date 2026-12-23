@@ -61,18 +61,27 @@ class Runner:
         all_host = all(not self._on_cuda(value) for value in args)
 
         staged: list[Any] = []
+        has_dynamic = False
         for name, value in zip(plan.input_names, args):
             tensor = self._prepare_input(value)
             target_dtype = plan.io_dtypes[name]
             if getattr(tensor, "dtype", None) != target_dtype:
                 tensor = tensor.to(target_dtype)
+            if -1 in plan.io_shapes[name]:
+                has_dynamic = True
+                context.set_input_shape(name, tuple(int(d) for d in tensor.shape))
             staged.append(tensor)
             context.set_tensor_address(name, tensor.data_ptr())
 
         outputs = []
         for name in plan.output_names:
+            out_shape = (
+                tuple(int(d) for d in context.get_tensor_shape(name))
+                if (has_dynamic or -1 in plan.io_shapes[name])
+                else plan.io_shapes[name]
+            )
             out = self._tp.empty(
-                plan.io_shapes[name],
+                out_shape,
                 dtype=plan.io_dtypes[name],
                 device="cuda",
             )

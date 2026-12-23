@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 # Bump when converter lowering changes so engines built by an older
 # conversion surface are never replayed against a graph they were not
 # lowered for.
-CONVERTERS_ABI = "2"
+CONVERTERS_ABI = "3"
 
 
 def _graph_key(graph_module: Any, example_inputs: list[Any], settings: Any) -> str:
@@ -38,6 +38,9 @@ def _graph_key(graph_module: Any, example_inputs: list[Any], settings: Any) -> s
         digest.update(f"|{tuple(int(d) for d in sample.shape)}:{sample.dtype}".encode())
     digest.update(f"|precision={settings.precision}".encode())
     digest.update(f"|workspace={settings.workspace_bytes}".encode())
+    if settings.dynamic_shapes:
+        for k in sorted(settings.dynamic_shapes):
+            digest.update(f"|dyn:{k}={settings.dynamic_shapes[k]}".encode())
     digest.update(f"|trt={trt.__version__}".encode())
     return digest.hexdigest()
 
@@ -55,15 +58,33 @@ def _engine_bytes(network: Any, settings: Any, trt: Any) -> bytes:
         platform_fast = getattr(builder, "platform_has_fast_fp16", None)
         if platform_fast is not None and not platform_fast:
             log.warning("fp16 requested but the platform has no fast fp16 path")
-        # The network already computes in HALF (inputs are cast in the
-        # interpreter); newer TensorRT has no fp16 builder flag to set.
+    elif settings.precision in ("bf16", "int8", "fp8"):
+        flag_name = settings.precision.upper()
+        flag = getattr(trt.BuilderFlag, flag_name, None)
+        if flag is not None:
+            config.set_flag(flag)
+        else:
+            log.warning(
+                "%s precision requested but TensorRT BuilderFlag.%s is unavailable",
+                settings.precision,
+                flag_name,
+            )
 
-    # Static shapes in this release: one profile pinned to the sample shapes.
     profile = builder.create_optimization_profile()
+    dyn = settings.dynamic_shapes or {}
     for index in range(network.num_inputs):
         tensor = network.get_input(index)
-        shape = tuple(tensor.shape)
-        profile.set_shape(tensor.name, shape, shape, shape)
+        if tensor.name in dyn:
+            lo, opt, hi = dyn[tensor.name]
+            profile.set_shape(
+                tensor.name,
+                tuple(int(d) for d in lo),
+                tuple(int(d) for d in opt),
+                tuple(int(d) for d in hi),
+            )
+        else:
+            shape = tuple(tensor.shape)
+            profile.set_shape(tensor.name, shape, shape, shape)
     config.add_optimization_profile(profile)
 
     serialized = builder.build_serialized_network(network, config)

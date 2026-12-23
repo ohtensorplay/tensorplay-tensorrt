@@ -57,6 +57,13 @@ class Interpreter:
         sample = self.example_inputs[self._input_index]
         self._input_index += 1
         shape = tuple(int(dim) for dim in sample.shape)
+        dyn = self.ctx.settings.dynamic_shapes
+        if dyn and node.name in dyn:
+            lo, _opt, hi = dyn[node.name]
+            shape = tuple(
+                -1 if int(a) != int(b) else int(d)
+                for d, a, b in zip(shape, lo, hi)
+            )
         tensor = self.ctx.net.add_input(
             node.name, trt_dtype(self.ctx.trt, sample.dtype), shape
         )

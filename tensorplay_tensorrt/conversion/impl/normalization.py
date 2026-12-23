@@ -165,3 +165,48 @@ def _register(trt: Any) -> None:
             out = _elementwise(ctx, trt.ElementWiseOperation.SUM, out, bias,
                                ctx.unique(f"{name}_biased"))
         return out
+
+
+@register_converter("rms_norm")
+def convert_rms_norm(
+    ctx: ConversionContext,
+    target: Any,
+    args: list[Any],
+    kwargs: dict[str, Any],
+    name: str,
+) -> Any:
+    """Lower ``F.rms_norm(input, normalized_shape, weight=None, eps=1e-6)``."""
+
+    trt = ctx.trt
+    x = args[0]
+    normalized_shape = args[1] if len(args) > 1 else kwargs["normalized_shape"]
+    if isinstance(normalized_shape, int):
+        normalized_shape = (normalized_shape,)
+    else:
+        normalized_shape = tuple(int(d) for d in normalized_shape)
+    weight = args[2] if len(args) > 2 else kwargs.get("weight", None)
+    eps = args[3] if len(args) > 3 else kwargs.get("eps", None)
+    eps_val = 1e-6 if eps is None else float(eps)
+
+    shape = tuple(int(d) for d in x.shape)
+    nd = len(normalized_shape)
+    axes_mask = 0
+    for axis in range(len(shape) - nd, len(shape)):
+        axes_mask |= 1 << axis
+
+    sq = _elementwise(ctx, trt.ElementWiseOperation.PROD, x, x, ctx.unique(f"{name}_sq"))
+    mean_sq = ctx.net.add_reduce(sq, trt.ReduceOperation.AVG, axes_mask, keep_dims=True)
+    mean_sq.name = ctx.unique(f"{name}_mean_sq")
+    eps_c = get_trt_tensor(ctx, eps_val, ctx.unique(f"{name}_eps"), dtype=x.dtype)
+    var = _elementwise(
+        ctx, trt.ElementWiseOperation.SUM, mean_sq.get_output(0), eps_c, ctx.unique(f"{name}_eps_add")
+    )
+    rms = _unary(ctx, trt.UnaryOperation.SQRT, var, ctx.unique(f"{name}_rms"))
+    inv_rms = _unary(ctx, trt.UnaryOperation.RECIP, rms, ctx.unique(f"{name}_inv_rms"))
+    out = _elementwise(ctx, trt.ElementWiseOperation.PROD, x, inv_rms, ctx.unique(f"{name}_norm"))
+    if weight is not None:
+        w = get_trt_tensor(ctx, weight, ctx.unique(f"{name}_weight"), dtype=x.dtype)
+        aligned = (1,) * (len(shape) - nd) + normalized_shape
+        w = reshape_static(ctx, w, ctx.unique(f"{name}_weight_align"), aligned)
+        out = _elementwise(ctx, trt.ElementWiseOperation.PROD, out, w, ctx.unique(f"{name}_weighted"))
+    return out
