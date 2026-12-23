@@ -1,6 +1,8 @@
 # tensorplay-tensorrt
 
-NVIDIA TensorRT compiler backend for [TensorPlay](https://github.com/bluemoon-o2/tensorplay).
+NVIDIA TensorRT compiler backend for [TensorPlay](https://github.com/bluemoon-o2/TensorPlay) — part of the [TensorPlay Mega](https://www.tensorplay.cn/) open full stack (*Travel light. Reach the frontier.*).
+
+[Website](https://www.tensorplay.cn/) · [Backend Manual](https://www.tensorplay.cn/docs/backends/tensorrt/) · [Docs](https://www.tensorplay.cn/docs/) · [MegaHub](https://mega.tensorplay.cn/)
 
 Installing this package registers a backend under the
 `tensorplay_compiler_backends` entry-point group, so the name `tensorrt`
