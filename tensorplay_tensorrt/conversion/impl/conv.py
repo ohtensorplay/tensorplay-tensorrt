@@ -14,6 +14,7 @@ from .._converter_registry import register_converter
 from .._conversion_context import ConversionContext
 from ..converter_utils import (
     get_trt_tensor,
+    maybe_qdq_tensor,
     reshape_static,
     static_shape,
     UnsupportedOperand,
@@ -71,7 +72,10 @@ def convolution(
     if weight.dtype != input.dtype:
         weight = cast_layer(ctx, weight, ctx.unique(f"{name}_weight_cast"),
                             input.dtype)
-    conv.set_input(1, weight)
+    q_in = maybe_qdq_tensor(ctx, input, f"{name}_in", role="act")
+    q_w = maybe_qdq_tensor(ctx, weight, f"{name}_weight", role="weight")
+    conv.set_input(0, q_in)
+    conv.set_input(1, q_w)
     if bias is not None:
         bias = get_trt_tensor(ctx, bias, ctx.unique(f"{name}_bias"),
                               dtype=input.dtype)

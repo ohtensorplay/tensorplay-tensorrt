@@ -57,11 +57,11 @@ def test_settings_reject_unknown_options():
     settings = Settings.from_kwargs({"options": {"precision": "fp16"}})
     assert settings.precision == "fp16"
 
-    for prec in ("fp32", "fp16", "bf16", "int8", "fp8"):
+    for prec in ("fp32", "fp16", "bf16", "int8", "fp8", "fp4"):
         s = Settings.from_kwargs({"precision": prec})
         assert s.precision == prec
     with pytest.raises(ValueError, match="unsupported tensorrt precision"):
-        Settings.from_kwargs({"precision": "fp4"})
+        Settings.from_kwargs({"precision": "fp2"})
 
     dyn = Settings.from_kwargs(
         {"dynamic_shapes": {"x": ((1, 16), (4, 16), (8, 16))}}

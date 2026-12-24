@@ -30,6 +30,20 @@ def _register(trt: Any) -> None:
         layer.name = name
         return layer.get_output(0)
 
+    @register_converter("masked_fill", "masked_fill_")
+    def convert_masked_fill(ctx: ConversionContext, target: Any, args: Any,
+                            kwargs: Any, name: str) -> Any:
+        if len(args) < 3:
+            raise ValueError(f"{name!r} expects input, mask, and value")
+        x = get_trt_tensor(ctx, args[0], ctx.unique(f"{name}_x"))
+        mask = get_trt_tensor(ctx, args[1], ctx.unique(f"{name}_mask"))
+        fill_val = get_trt_tensor(ctx, args[2], ctx.unique(f"{name}_val"), dtype=x.dtype)
+        rank = max(len(tuple(mask.shape)), len(tuple(fill_val.shape)), len(tuple(x.shape)))
+        mask, fill_val, x = _rank_align_three(ctx, mask, fill_val, x, name, rank)
+        layer = ctx.net.add_select(mask, fill_val, x)
+        layer.name = name
+        return layer.get_output(0)
+
 
 def _rank_align_three(ctx: ConversionContext, condition: Any, lhs: Any,
                       rhs: Any, name: str, rank: int) -> Any:

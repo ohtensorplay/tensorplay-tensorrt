@@ -13,6 +13,7 @@ from .._trt import _trt as _trt_module
 def _register_all() -> None:
     from . import (  # noqa: F401
         activation,
+        attention,
         cast,
         cat,
         condition,
@@ -23,6 +24,7 @@ def _register_all() -> None:
         normalization,
         permutation,
         pool,
+        quant,
         reduce,
         shape,
         slice,
@@ -47,6 +49,8 @@ def _register_all() -> None:
     slice._register(trt)
     cast._register(trt)
     condition._register(trt)
+    attention._register(trt)
+    quant._register(trt)
 
 
 _register_all()

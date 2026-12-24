@@ -5,11 +5,13 @@ TRT layers by the conversion interpreter, built into a serialized engine
 (content-addressed on disk), and executed with raw device pointers on
 TensorPlay's current stream.
 
-An engine build that fails leaves the region on the interpreter instead of
-failing the whole compile, unless ``pass_through_build_failures`` is set --
-a build failure is a coverage gap, not a user error.  Only inference regions
-lower here; training regions are wrapped ahead-of-time by the compiler
-frontend (forward through this backend, backward as traced).
+When ``partition=True`` (the default) and a graph mixes supported and
+unsupported operations, the partitioner compiles each maximal contiguous
+supported subgraph to TensorRT and runs unsupported nodes directly via
+TensorPlay instead of falling back the whole region.
+
+Only inference regions lower here; training regions are wrapped ahead-of-time
+by the compiler frontend (forward through this backend, backward as traced).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from .partition import partition_and_compile
 from .runtime import build_engine
 from .runtime.runner import Runner
 from .settings import CompilationSettings
@@ -42,6 +45,13 @@ def _backend(
 
     settings = CompilationSettings.from_kwargs(kwargs)
 
+    if settings.partition and graph_module is not None:
+        partitioned = partition_and_compile(
+            graph_module, example_inputs, settings, engine_builder=build_engine
+        )
+        if partitioned is not None:
+            return partitioned
+
     try:
         plan = build_engine(graph_module, example_inputs, settings)
     except Exception:
@@ -54,7 +64,7 @@ def _backend(
         )
         return graph_module
 
-    return Runner(plan, settings)
+    return Runner(plan, settings, fallback_fn=graph_module)
 
 
 try:

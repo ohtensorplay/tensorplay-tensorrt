@@ -22,6 +22,14 @@ class ConversionContext:
         self.trt = trt
         self.counter = 0
         self.current_node_name: str | None = None
+        self.qdq_tensor_names: set[str] = set()
+        self.tensor_scales: dict[str, float] = {}
+        self.channel_scales: dict[str, Any] = {}
+        self.col_absmax: dict[str, Any] = {}
+        self.tensor_origin: dict[str, str] = {}
+        self.frozen_arrays: dict[str, Any] = {}
+        # Keep raw NumPy backing arrays alive until TRT finishes engine build.
+        self.pinned_buffers: list[Any] = []
 
     def unique(self, stem: str) -> str:
         self.counter += 1

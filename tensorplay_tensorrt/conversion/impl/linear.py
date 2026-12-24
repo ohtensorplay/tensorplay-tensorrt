@@ -50,7 +50,9 @@ def _register(trt: Any) -> None:
         if len(args) != 3:
             raise ValueError(f"linear {name!r} expects input, weight and bias")
         input, weight, bias = args
-        weight = get_trt_tensor(ctx, weight, ctx.unique(f"{name}_weight"))
+        weight = get_trt_tensor(
+            ctx, weight, ctx.unique(f"{name}_weight"), dtype=input.dtype
+        )
         if bias is not None:
             bias = get_trt_tensor(
                 ctx, bias, ctx.unique(f"{name}_bias"), dtype=weight.dtype

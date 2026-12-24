@@ -44,4 +44,5 @@ nav:
   - Installation: installation.md
   - How it lowers: lowering.md
   - Scope and options: scope.md
+  - Benchmarks: benchmarks.md
   - Contributing: https://github.com/ohtensorplay/tensorplay-tensorrt/blob/main/CONTRIBUTING.md

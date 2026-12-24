@@ -145,3 +145,62 @@ def _register(trt: Any) -> None:
             out = reshape_static(ctx, out, ctx.unique(f"{name}_adjust"),
                                  tuple(result_shape) or (1,))
         return out
+
+    def _split_tensor(ctx: ConversionContext, input: Any, sizes: list[int],
+                      dim: int, name: str) -> tuple[Any, ...]:
+        shape = static_shape(input)
+        rank = len(shape)
+        axis = dim if dim >= 0 else dim + rank
+        if not 0 <= axis < rank:
+            raise UnsupportedOperand(f"split dim {dim} out of range for rank {rank}")
+        outputs = []
+        offset = 0
+        for idx, length in enumerate(sizes):
+            starts = [0] * rank
+            lens = list(shape)
+            starts[axis] = offset
+            lens[axis] = int(length)
+            sl = ctx.net.add_slice(input, starts, lens, [1] * rank)
+            sl.name = ctx.unique(f"{name}_part{idx}")
+            outputs.append(sl.get_output(0))
+            offset += int(length)
+        return tuple(outputs)
+
+    @register_converter("split")
+    def convert_split(ctx: ConversionContext, target: Any, args: Any,
+                      kwargs: Any, name: str) -> Any:
+        if len(args) < 2:
+            raise ValueError("split expects input and split_size_or_sections")
+        inp, spec = args[0], args[1]
+        dim = int(args[2] if len(args) > 2 else kwargs.get("dim", 0))
+        shape = static_shape(inp)
+        axis = dim if dim >= 0 else dim + len(shape)
+        total = shape[axis]
+        if isinstance(spec, (list, tuple)):
+            sizes = [int(s) for s in spec]
+        else:
+            step = int(spec)
+            sizes = []
+            rem = total
+            while rem > 0:
+                sizes.append(min(step, rem))
+                rem -= step
+        return _split_tensor(ctx, inp, sizes, dim, name)
+
+    @register_converter("chunk")
+    def convert_chunk(ctx: ConversionContext, target: Any, args: Any,
+                      kwargs: Any, name: str) -> Any:
+        if len(args) < 2:
+            raise ValueError("chunk expects input and chunks")
+        inp, chunks = args[0], int(args[1])
+        dim = int(args[2] if len(args) > 2 else kwargs.get("dim", 0))
+        shape = static_shape(inp)
+        axis = dim if dim >= 0 else dim + len(shape)
+        total = shape[axis]
+        chunk_size = (total + chunks - 1) // chunks
+        sizes = []
+        rem = total
+        while rem > 0:
+            sizes.append(min(chunk_size, rem))
+            rem -= chunk_size
+        return _split_tensor(ctx, inp, sizes, dim, name)
