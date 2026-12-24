@@ -72,6 +72,7 @@ def test_settings_reject_unknown_options():
 
 
 def test_rms_norm_converter_registered():
+    pytest.importorskip("tensorrt")
     from tensorplay_tensorrt.conversion import impl  # noqa: F401
     from tensorplay_tensorrt.conversion._converter_registry import CONVERTERS
 

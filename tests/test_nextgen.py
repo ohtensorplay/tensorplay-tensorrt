@@ -83,6 +83,7 @@ def test_new_settings_and_exports():
 
 
 def test_new_converters_registered():
+    pytest.importorskip("tensorrt")
     from tensorplay_tensorrt.conversion import impl  # noqa: F401
     from tensorplay_tensorrt.conversion._converter_registry import CONVERTERS
 
