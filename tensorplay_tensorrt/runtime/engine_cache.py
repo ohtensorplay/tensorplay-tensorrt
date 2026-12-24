@@ -58,6 +58,9 @@ def _engine_bytes(network: Any, settings: Any, trt: Any) -> bytes:
         platform_fast = getattr(builder, "platform_has_fast_fp16", None)
         if platform_fast is not None and not platform_fast:
             log.warning("fp16 requested but the platform has no fast fp16 path")
+        flag = getattr(trt.BuilderFlag, "FP16", None)
+        if flag is not None:
+            config.set_flag(flag)
     elif settings.precision in ("bf16", "int8", "fp8"):
         flag_name = settings.precision.upper()
         flag = getattr(trt.BuilderFlag, flag_name, None)
@@ -137,7 +140,7 @@ def build_engine(
 
     # Importing the impl package registers every converter.
     from ..conversion import impl  # noqa: F401
-    from tensorplay import bool as tp_bool, float16, float32, int32, int64
+    from tensorplay import bfloat16, bool as tp_bool, float16, float32, int32, int64
 
     trt = _trt()
     dtype_map = {
@@ -147,6 +150,8 @@ def build_engine(
         trt.DataType.INT64: int64,
         trt.DataType.BOOL: tp_bool,
     }
+    if hasattr(trt.DataType, "BF16"):
+        dtype_map[trt.DataType.BF16] = bfloat16
 
     logger = trt.Logger(trt.Logger.WARNING)
     builder = trt.Builder(logger)

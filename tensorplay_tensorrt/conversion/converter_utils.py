@@ -37,6 +37,7 @@ class UnsupportedOperand(Exception):
 # TensorPlay dtype name -> TensorRT DataType member name.  float64 has no
 # TensorRT equivalent and folds into float32.
 _DTYPE_NAME_TO_TRT = {
+    "bfloat16": "BF16",
     "float16": "HALF",
     "float32": "FLOAT",
     "float64": "FLOAT",
